@@ -1,0 +1,8 @@
+<!--
+ - Created by ab on 2019-08-05.
+ -->
+
+<aura:event type="COMPONENT" description="TransportTopicsDataEvent">
+    <aura:attribute name="sourceTopic" type="SObject"/>
+    <aura:attribute name="targetTopic" type="SObject"/>
+</aura:event>
