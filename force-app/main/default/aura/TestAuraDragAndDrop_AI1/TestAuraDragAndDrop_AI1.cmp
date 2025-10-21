@@ -1,0 +1,25 @@
+<aura:component implements="flexipage:availableForAllPageTypes,force:hasRecordId,force:appHostable"
+                access="global"
+                >
+
+    <aura:attribute name="images" type="List" default="[
+        '/resource/Pic1',
+        '/resource/Pic2'
+    ]"/>
+
+    <aura:attribute name="dragIndex" type="Integer" />
+
+    <div class="slds-box slds-grid slds-wrap" ondrop="{!c.handleDrop}" ondragover="{!c.allowDrop}">
+        <aura:iteration items="{!v.images}" var="img" indexVar="idx">
+            <div class="slds-p-around_small slds-size_1-of-3">
+                <img src="{!img}"
+                     draggable="true"
+                     data-index="{!idx}"
+                     ondragstart="{!c.handleDragStart}"
+                     class="draggable-image"
+                     style="width:100%;border-radius:8px;cursor:move;box-shadow:0 2px 6px rgba(0,0,0,0.2);"/>
+            </div>
+        </aura:iteration>
+    </div>
+
+</aura:component>
