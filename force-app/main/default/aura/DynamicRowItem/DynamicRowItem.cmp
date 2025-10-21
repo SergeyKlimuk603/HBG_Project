@@ -1,0 +1,136 @@
+<aura:component description="DynamicRowItem" controller="AddDeleteController">
+    <!-- Aura Attribute for store single MeetingTopic Instance
+         And Store Index of Particular Instance -->
+
+
+    <aura:attribute name="isAgendaPicked" type="Boolean" default="false"/>
+    <aura:attribute name="isClicked" type="Boolean" default="false"/>
+
+    <aura:attribute name="MeetingTopicInstance" type="String"/>
+    <aura:attribute name="MeetingStatus" type="String"/>
+    <aura:attribute name="rowIndex" type="String"/>
+    <aura:attribute name="namespaceString" type="String"/>
+
+    <!-- Register 3 Lightning Events for handle add, edit or delete rows-->
+    <aura:attribute name="ObjectName" type="String" default="MeetingTopic__c" access="global"/>
+    <aura:attribute name="Classification" type="String" default="Classification__c" access="global"/>
+    <aura:attribute name="ClassificationPicklist" type="String[]"/>
+
+
+    <aura:attribute name="openEditModal" type="Boolean" default="false"/>
+
+    <aura:registerEvent name="transportTopicsDataEvent" type="c:TransportTopicsDataEvent"/>
+    <aura:registerEvent name="relatedTopics" type="c:ReloadTopicsEvent"/>
+    <aura:registerEvent name="DeleteRowEvent" type="c:DeleteRowEvent"/>
+    <aura:registerEvent name="EditMeetingTopicEvent" type="c:EditMeetingTopicEvent"/>
+    <aura:registerEvent name="AddRowEvent" type="c:AddNewRowEvent"/>
+    <aura:registerEvent name="DragRow" type="c:DragRow"/>
+
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}"/>
+
+
+    <tr class="{!v.isClicked ? 'onHoverOn' : 'onHoverOff' }" ondrop="{!c.onTopicDrop}" ondragover="{!c.allowDrop}">
+
+
+        <!--        // modified checkbox-->
+        <td class="card-draggable" draggable="true" ondragstart="{!c.onDragStart}">
+            <div>
+                <div class="divBurger">
+                    <lightning:buttonIcon iconName="utility:rows" variant="bare"
+                                          class="slds-button__icon_medium"
+                                          size="medium" alternativeText="icon"/>
+                    <span class="slds-assistive-text">Rows Icon</span>
+                </div>
+            </div>
+        </td>
+        <td class="card-draggable">
+
+            <div class="slds-checkbox_add-button">
+                <input type="checkbox" class="slds-assistive-text" id="{!v.MeetingTopicInstance.Id}"
+                       checked="{!v.MeetingTopicInstance.Agenda}" value="{!v.MeetingTopicInstance.Agenda}"
+                       onclick="{!c.isPicked}"/>
+                <label for="{!v.MeetingTopicInstance.Id}" class="slds-checkbox_faux">
+                </label>
+            </div>
+        </td>
+
+
+        <td class="slds-p-left_none slds-size_3-of-12">
+            <lightning:input variant="label-hidden" value="{!v.MeetingTopicInstance.Name}"/>
+        </td>
+        <td class="slds-size_3-of-12">
+            <lightning:select class="class-picklist" aura:id="InputSelectSingle" onchange="{!c.handleValueChange}">
+                <aura:iteration items="{!v.ClassificationPicklist}" var="val">
+                    <option value="{!val}" selected="{!val==v.MeetingTopicInstance.Classification}">{!val}</option>
+                </aura:iteration>
+            </lightning:select>
+        </td>
+        <td class="slds-size_2-of-12">
+            <lightning:input variant="label-hidden" value="{!v.MeetingTopicInstance.Goal}"/>
+        </td>
+        <td class="slds-size_2-of-12">
+            <lightning:input variant="label-hidden" value="{!v.MeetingTopicInstance.TopicDetails}"/>
+        </td>
+        <td>
+
+            <a onclick="{!c.openEditTopic}">
+                <lightning:buttonIcon iconName="utility:edit" variant="bare"
+                                      class="slds-button__icon_medium"
+                                      size="medium" alternativeText="icon"/>
+                <span class="slds-assistive-text">Edit Icon</span>
+            </a>
+
+        </td>
+        <!--        check for delete -->
+        <td class="slds-p-right_none">
+
+            <a class="slds-button__icon slds-button__icon_medium">
+                <lightning:buttonIcon iconName="utility:delete" variant="bare"
+                                      alternativeText="Delete"
+                                      onclick="{!c.removeTopic}"/>
+                <span class="slds-assistive-text">Delete Icon</span>
+            </a>
+        </td>
+    </tr>
+    <aura:if isTrue="{!v.openEditModal}">
+        <div class="demo-only" style="height: 640px;">
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                     aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                                title="Close" onclick="{!c.closeEditTopicForm}">
+                            X
+                            <span class="slds-assistive-text">Close</span>
+                        </button>
+                        <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">
+                            {!$Label.c.Edit_Meeting_Topic}
+                        </h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+                        <lightning:recordEditForm aura:id="updateMeetingTopicForm"
+                                                  onerror="{!c.errorhandle}"
+                                                  onsuccess="{!c.handleEditSuccess}"
+                                                  recordId="{!v.MeetingTopicInstance.Id}"
+                                                  objectApiName="{!v.namespaceString + 'MeetingTopic__c'}">
+                            <lightning:messages/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'Agenda__c'}"/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'Priority_Number__c'}"/>
+                            <lightning:inputField fieldName="Name"/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'Classification__c'}"/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'Goal__c'}"/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'TopicDetails__c'}"/>
+                            <lightning:inputField fieldName="{!v.namespaceString + 'Meeting__c'}" value="{!v.MeetingTopicInstance.Meeting}"
+                                                  class="slds-hide"/>
+                        </lightning:recordEditForm>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <button class="slds-button slds-button_neutral" onclick="{!c.closeEditTopicForm}">{!$Label.c.Cancel}</button>
+                        <button class="slds-button slds-button_brand" onclick="{!c.saveUpdateTopic}">{!$Label.c.Save}</button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </div>
+    </aura:if>
+</aura:component>
