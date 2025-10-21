@@ -1,0 +1,6 @@
+<!--
+ - Created by ab on 2019-08-12.
+ -->
+
+<aura:event type="COMPONENT" description="TopicPreparationCloseAgendaCreation">
+</aura:event>

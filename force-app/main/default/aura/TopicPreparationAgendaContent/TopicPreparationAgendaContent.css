@@ -1,0 +1,41 @@
+/**
+ * Created by ab on 2019-08-19.
+ */
+
+.THIS .slds-modal__container{
+    width: 70%;
+    max-width: 75rem;
+    min-width: 40rem;
+}
+
+.THIS .btn02 {
+    margin-left: 0px !important;
+    margin-right: 0px;
+}
+.THIS .checkbox-container {
+    display: flex;
+}
+.THIS .slds-text-title {
+    margin: 8px 0px 0px 10px;
+}
+
+
+/*##Template label style##*/
+.THIS .uiLabel-left {
+    margin-right: 90.3%;
+}
+
+
+/*##remove not usable fonts in rich text area ###*/
+.THIS .slds-media:nth-child(3) {
+    display: none;
+}
+.THIS .slds-media:nth-child(4) {
+    display: none;
+}
+.THIS .slds-media:nth-child(5) {
+    display: none;
+}
+.THIS .slds-media:nth-child(6) {
+    display: none;
+}

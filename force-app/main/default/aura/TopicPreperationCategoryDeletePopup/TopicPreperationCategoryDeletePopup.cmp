@@ -1,0 +1,58 @@
+<aura:component>
+    <!--use boolean attribute for Store true/false value,
+    make default to "false" so modal box are not display on the load of component. 
+    --> 
+    <aura:attribute name="isOpen" type="boolean" default="false"/>
+
+    <aura:attribute name="categoryIdToDelete" type="String" default=""/>
+
+    <aura:registerEvent name="deleteEvent" type="c:TopicPreperationDeleteEvent"/> 
+    
+    
+    <!--Use "slds-m-around_xx-large" class to add standard X-Large padding to the component--> 
+    <div class="slds-m-around_xx-large">
+        
+
+            <!--###### MODAL BOX Start######--> 
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true" aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <!-- ###### MODAL BOX HEADER Start ######-->
+                    <header class="slds-modal__header">
+                        <lightning:buttonIcon iconName="utility:close"
+                                              onclick="{! c.closeModel }"
+                                              alternativeText="close"
+                                              variant="bare-inverse"
+                                              class="slds-modal__close"/>
+                        <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">{!$Label.c.Delete_category}</h2>
+                    </header>
+                    <!--###### MODAL BOX BODY Part Start######-->
+                    <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+                        <p>
+                            <b>
+                                {!$Label.c.Delete_Category_Question}
+                            </b>
+                        </p>
+                    </div>
+                    <!--###### MODAL BOX FOOTER Part Start ######-->
+                    <footer class="slds-modal__footer">
+                        <lightning:button variant="neutral" 
+                                          label="{!$Label.c.Cancel}"
+                                          title="!$Label.c.Cancel}"
+                                          onclick="{! c.closeModel }"/>
+                        <lightning:button variant="neutral" 
+                                          label="{!$Label.c.Delete_Only_Category}"
+                                          title="{!$Label.c.Delete_Only_Category}"
+                                          onclick="{! c.deleteOnlyCategory }"/>
+                        <lightning:button variant="brand" 
+                                          label="{!$Label.c.Delete_Category_And_Topics}"
+                                          title="{!$Label.c.Delete_Category_And_Topics}"
+                                          onclick="{! c.deleteAll }"/>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+            <!--###### MODAL BOX Part END Here ######-->
+            
+        <!-- </aura:if> -->
+    </div>
+</aura:component>

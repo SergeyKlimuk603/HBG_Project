@@ -1,0 +1,8 @@
+<aura:event type="COMPONENT" description="Category delete event" > 
+
+<aura:attribute name="isOpen" type="Boolean"/> 
+<aura:attribute name="categoryIdToDelete" type="String"/>
+<aura:attribute name="deleteWithTopics" type="Boolean" default="false"/>
+
+
+</aura:event>

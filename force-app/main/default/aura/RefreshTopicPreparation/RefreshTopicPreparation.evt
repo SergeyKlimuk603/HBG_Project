@@ -1,0 +1,6 @@
+<!--
+ - Created by ab on 2019-09-26.
+ -->
+
+<aura:event type="COMPONENT" description="RefreshTopicPreparation">
+</aura:event>
