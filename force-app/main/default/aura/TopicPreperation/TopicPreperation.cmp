@@ -1,0 +1,440 @@
+<aura:component description="TopicPreperation" implements="flexipage:availableForAllPageTypes,force:hasRecordId"
+                controller="TopicLoader" access="global">
+
+
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}"/>
+    <!--Event handler for Edit and Delete Row Event which is fire from Child Component-->
+    <aura:handler name="topicPreparationCloseAgendaCreation" event="c:TopicPreparationCloseAgendaCreation"
+                  action="{!c.closeAgendaCreation}"/>
+    <aura:handler event="c:EditMeetingTopicEvent" action="{!c.loadTopicListFromChild}"/>
+    <aura:handler name="relatedTopics" event="c:ReloadTopicsEvent" action="{!c.loadTopics}"/>
+    <aura:handler name="transportTopicsDataEvent" event="c:TransportTopicsDataEvent" action="{!c.getTransportTopics}"/>
+    <aura:handler name="change" value="{!v.MeetingTopicListWithoutCategory}" action="{!c.checkIsTopicsAvailable}"/>
+    <aura:handler name="change" value="{!v.MeetingTopicListWithCategory}" action="{!c.checkIsTopicsAvailable}"/>
+    <aura:handler name="deleteEvent" event="c:TopicPreperationDeleteEvent" action="{!c.handleDeleteCategoryEvent}"/>
+    <aura:handler name="closeAgendaTemplateCreation" event="c:closeAgendaTemplateCreation"
+                  action="{!c.closeAgendaTemplateCreation}"/>
+    <aura:handler name="closeAgendaTemplateSelection" event="c:closeAgendaTemplateSelection"
+                  action="{!c.closeAgendaTemplateSelection}"/>
+    <aura:handler name="RefreshTopicPreparation" event="c:RefreshTopicPreparation"
+                  action="{!c.refreshTopicPreparation}"/>
+
+    <!--    ###Agenda template creation###-->
+    <aura:attribute name="recordId" type="Id"/>
+    <aura:attribute name="openTemplateCreation" type="Boolean" default="false"/>
+    <!--    ###Agenda template editing###-->
+    <aura:attribute name="openTemplateEditing" type="Boolean" default="false"/>
+    <!--    ###Agenda template selection###-->
+    <aura:attribute name="openTemplateSelection" type="Boolean" default="false"/>
+    <aura:attribute name="Agenda" type="Boolean" default="true"/>
+    <aura:attribute name="hasUserEditPermission" type="Boolean"/>
+    <aura:attribute name="generatedNumber" type="Integer"/>
+    <aura:attribute name="openEditModal" type="Boolean" default="false"/>
+    <aura:attribute name="CategoryToEdit" type="SObject" access="global"/>
+    <aura:attribute name="Categories" type="List"/>
+    <aura:attribute name="ifCategoryExist" type="Boolean" default="false"/>
+    <aura:attribute name="CategoryFieldWrapperClass" type="sObject"/>
+    <aura:attribute name="CategoriesWithTopic" type="List"/>
+    <aura:attribute name="namespaceString" type="String"/>
+    <!--    all topics-->
+    <aura:attribute name="MeetingTopicList" type="String[]" access="global"/>
+    <!--    topics with and without category-->
+    <aura:attribute name="MeetingTopicListWithoutCategory" type="String[]" access="global"/>
+    <aura:attribute name="MeetingTopicListWithCategory" type="String[]" access="global"/>
+    <aura:attribute name="ObjectName" type="String" default="MeetingTopic__c" access="global"/>
+    <aura:attribute name="Classification" type="String" default="Classification__c" access="global"/>
+    <aura:attribute name="Category" type="String" default="MeetingTopicCategory__c" access="global"/>
+    <aura:attribute name="ClassificationPicklist" type="String[]"/>
+    <!--Aura Attribute for store MeetingTopic Object List as Array-->
+    <!--Aura Attribute for opening and closing the Create Modal-->
+    <aura:attribute name="AgendaCreation" type="Boolean" default="false"/>
+    <aura:attribute name="openCreateModal" type="Boolean" default="false"/>
+    <aura:attribute name="TopicCreation" type="Boolean" default="false"/>
+    <aura:attribute name="CategoryCreation" type="Boolean" default="false"/>
+    <aura:attribute name="allTopics" type="List" default="[]"/>
+    <!-- attributes for editRecordForm-->
+    <aura:attribute name="disabled" type="Boolean" default="false"/>
+    <aura:attribute name="saved" type="Boolean" default="false"/>
+    <aura:attribute name="showSpinner" type="Boolean" default="true"/>
+    <aura:attribute name="isOpen" type="boolean" default="false"/>
+    <aura:attribute name="categoryIdToDelete" type="String" default=""/>
+    <aura:attribute name="alertMessage" type="String"/>
+    <aura:attribute name="displayAlert" type="Boolean" default="false"/>
+    <aura:attribute name="clickedInvite" type="Boolean"/>
+    <aura:attribute name="agendaFieldValue" type="String" default=""/>
+    <!-- attributes for metadata values-->
+    <aura:attribute name="inviteButtonVisiable" type="Boolean" default="false"/>
+
+    <div class="slds-box ">
+        <aura:if isTrue="{!v.isOpen}">
+            <c:TopicPreperationCategoryDeletePopup categoryIdToDelete="{!v.categoryIdToDelete}"/>
+        </aura:if>
+
+        <lightning:card>
+            <aura:set attribute="title">
+                <lightning:icon iconName="custom:custom112" size="small" class="slds-media__figure"/>
+                <strong>{!$Label.c.Topics}</strong>
+            </aura:set>
+            <aura:set attribute="actions">
+                <lightning:button  variant="neutral" name="showTopicModal" label="{!$Label.c.Category}"
+                                  iconName="utility:add"
+                                  onclick="{!c.openCategoryCreation}"/>
+
+                <lightning:button  variant="neutral" name="showTopicModal" label="{!$Label.c.Topic}"
+                                  iconName="utility:add"
+                                  onclick="{!c.openTopicCreation}"/>
+
+                <lightning:button  variant="neutral" name="showEditTemplate" label="{!$Label.c.Agenda_Templates}"
+                                  iconName="utility:add"
+                                  onclick="{!c.selectTemplate}"/>
+                <aura:if isTrue="{!v.inviteButtonVisiable}">
+                    <lightning:button iconPosition="left" variant="neutral" label="{!$Label.c.Invite}"
+                                    iconName="standard:email"
+                                    onclick="{!c.handleClickInvite}"/>
+                </aura:if>
+            </aura:set>
+
+            <aura:set attribute="footer">
+                <div class="slds-align--absolute-center">
+                    <lightning:button name="addTopicLine" onclick="{!c.addNewTopicLine}" label="{!$Label.c.Add}"/> 
+                    <lightning:button name="saveTopics" onclick="{!c.saveMeetingTopics}" label="{!$Label.c.Save}"/>
+                    <lightning:button name="cancelTopicChanges" onclick="{!c.doInit}" label="{!$Label.c.Reset}"/>
+                </div>
+            </aura:set>
+
+
+            <c:TopicPreparationAlertMessage displayAlert="{!v.displayAlert}" alertMessage="{!v.alertMessage}"/>
+
+            <aura:if isTrue="{!v.clickedInvite}">
+                <c:EmailSend clickedInvite="{!v.clickedInvite}" recordId="{!v.recordId}" agendaFieldValue="{!v.agendaFieldValue}"/>
+                <c:TopicPreparationAgendaContent MeetingTopicList="{!v.MeetingTopicList}" Categories="{!v.Categories}"
+                    recordId="{!v.recordId}" agendaFieldValue="{!v.agendaFieldValue}"/>
+            </aura:if>
+
+            <div class="slds-m-top_large " id="topicList">
+
+
+                <!--Iterate the child component for display MeetingTopics in rows with pass the MeetingList Item Index
+                for track every child component and pass each MeetingTopic Instance -->
+
+                <!--WORK-->
+
+                <table class="slds-table slds-table_cell-buffer slds-table--bordered border-bottom-less  ">
+                    <thead >
+                    <tr class="slds-line-height_reset">
+
+                        <th style="text-align: left; width: 58px">
+                            <div class="slds-truncate slds-col" style="text-align: left; width: 58px;" title="{!$Label.c.Agenda}"> 
+                                {!$Label.c.Agenda}
+                            </div>
+                        </th>
+
+                        <th class="slds-size_3-of-12">
+                            <div class="slds-truncate slds-col" style="text-align: center" title="{!$Label.c.Topic}">
+                                {!$Label.c.Topic}
+                            </div>
+                        </th>
+
+                        <th class="slds-size_2-of-12">
+                            <div class="slds-truncate slds-col" style="text-align: right; margin-left: 62px" title="{!$Label.c.Classification}">
+                                {!$Label.c.Classification}
+                            </div>
+                        </th>
+                        <th class="slds-size_3-of-12">
+                            <div class="slds-truncate slds-col" style="text-align: right; margin-right: 10px" title="{!$Label.c.Goal}">
+                                {!$Label.c.Goal}
+                            </div>
+                        </th>
+                        <th class="slds-size_4-of-12">
+                            <div class="slds-truncate slds-col slds-size_12-of-12" style="text-align: center" title="{!$Label.c.Topic_Details}">
+                                {!$Label.c.Topic_Details}
+                            </div>
+                        </th>
+                    </tr>
+                    </thead>
+                </table>
+
+                <div>
+                    <!--                show topics without category -->
+                    <div class="slds-m-bottom_x-small slds-size_12-of-12 " ondrop="{!c.onDrop}"
+                         ondragover="{!c.allowDrop}">
+
+
+                        <aura:if isTrue="{!and(v.Categories.length >0, v.MeetingTopicListWithoutCategory.length > 0) }">
+
+                            <div class="category-wrapper ">
+                                <div class="slds-p-left_medium slds-p-around_xx-small category-title slds-float_left">
+                                    {!$Label.c.Unassigned}
+                                </div>
+                            </div>
+
+                        </aura:if>
+
+
+                        <aura:iteration items="{! v.MeetingTopicListWithoutCategory }" var="meetingTopic">
+
+                            <div>
+                                <table class="slds-table">
+                                    <c:DynamicRowItem MeetingTopicInstance="{! meetingTopic }" namespaceString="{!v.namespaceString}"
+                                                      rowIndex="{! meetingTopic.Id }"/>
+                                </table>
+                            </div>
+                        </aura:iteration>
+
+                    </div>
+
+
+                    <!--                    Categories with topics-->
+                    <aura:iteration items="{! v.Categories }" var="category">
+
+                        <!--                        name of categories and icons-->
+                        <div class="slds-m-bottom_x-small slds-size_12-of-12 " ondrop="{!c.onDrop}"
+                             ondragover="{!c.allowDrop}" draggable="true" ondragstart="{!c.onCategoryDragStart}"
+                             data-category-id="{!category.Id}">
+
+                            <div class="category-wrapper ">
+                                <div class="slds-p-left_medium slds-p-around_xx-small category-title slds-float_left">
+                                    {!category.Name}
+                                </div>
+                                <div class="slds-float_right">
+
+                                    <a onclick="{!c.openEditCategory}"
+                                       data-category-id="{! category.Id }">
+                                        <lightning:buttonIcon iconName="utility:edit" variant="bare"
+                                                              
+                                                              size="medium" alternativeText="{!$Label.c.Edit}"/>
+                                        <span class="slds-assistive-text">Edit Icon</span>
+                                    </a>
+
+                                    <a class="slds-button__icon "
+                                       style="margin-left: 19px; margin-right: 3px">
+                                        <lightning:buttonIcon iconName="utility:delete" variant="bare"
+                                                              alternativeText="{!$Label.c.Delete}"
+                                                              onclick="{!c.deleteCategoryController}"
+                                                              value="{! category.Id }"/>
+                                        <span class="slds-assistive-text">Delete Icon</span>
+                                    </a>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <div data-category-id="{!category.Id}">
+
+                            <aura:iteration items="{! v.MeetingTopicListWithCategory }" var="meetingTopic">
+
+                                <div>
+                                    <table class="slds-table" >
+                                        <aura:if isTrue="{! meetingTopic.MeetingTopicCategory == category.Id }">
+                                            <c:DynamicRowItem MeetingTopicInstance="{! meetingTopic }"  namespaceString="{!v.namespaceString}"
+                                                              rowIndex="{! meetingTopic.Id }"/>
+                                        </aura:if>
+                                    </table>
+                                </div>
+                            </aura:iteration>
+
+                        </div>
+
+                    </aura:iteration>
+                </div>
+
+            </div>
+
+            <aura:if isTrue="{!v.openTemplateCreation}">
+                <c:AgendaTemplateCreation recordId="{!v.recordId}"/>
+            </aura:if>
+
+            <aura:if isTrue="{!v.openTemplateSelection}">
+                <c:AgendaTemplateSelection recordId="{!v.recordId}"/>
+            </aura:if>
+
+            <!-- <aura:if isTrue="{!v.openTemplateEditing}">
+                <c:AgendaTemplateEditing recordId="{!v.recordId}" openTemplateEditing="{!v.openTemplateEditing}"/>
+            </aura:if> -->
+
+        </lightning:card>
+    </div>
+
+    <!-- Modal for Adding a new Meeting Topic -->
+    <aura:if isTrue="{!v.openCreateModal}">
+        <aura:if isTrue="{!v.TopicCreation}">
+            <lightning:recordEditForm aura:id="newMeetingTopicForm"
+                                      onsubmit="{!c.handleSubmit}"
+                                      onsuccess="{!c.handleSuccess}"
+                                      onerror="{!c.getError}"
+                                      objectApiName="{!v.namespaceString + 'MeetingTopic__c'}">
+
+                <div class="demo-only" style="height: 640px;">
+                    <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                             aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                        <div class="slds-modal__container">
+                            <!--                                prevent enter click-->
+                            <button class="slds-button slds-hidden" onclick="{!c.preventEnterClick}"/>
+                            <header class="slds-modal__header">
+                                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                                        title="Close" onclick="{!c.closeCreateTopicModal}">
+                                    X
+                                    <span class="slds-assistive-text">Close</span>
+                                </button>
+                                <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">{!$Label.c.Create_a_new_Meeting_Topic}</h2>
+                            </header>
+                            <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+
+                                <lightning:messages/>
+
+                                <lightning:inputField fieldName="{!v.namespaceString + 'Agenda__c'}" value="{!v.Agenda}"/>
+                                <lightning:inputField fieldName="{!v.namespaceString + 'Priority_Number__c'}" value="{!v.generatedNumber}"
+                                                      class="slds-hide"/>
+
+                                <label for="topicName">{!$Label.c.Name}</label>
+                                <lightning:inputField id="topicName" fieldName="Name" required="true" variant="label-hidden"/>
+
+                                <aura:if isTrue="{!v.ifCategoryExist}">
+                                    <lightning:select aura:id="category" name="select1" label="{!$Label.c.Category}"
+                                                      required="false">
+                                        <option value="">{!$Label.c.Unassigned}</option>
+                                        <aura:iteration items="{!v.Categories}" var="item">
+                                            <option value="{!item.Id}">{!item.Name}</option>
+                                        </aura:iteration>
+                                    </lightning:select>
+                                </aura:if>
+                                <label for="topicClassification">{!$Label.c.Classification}</label>
+                                <lightning:inputField id="topicClassification" fieldName="{!v.namespaceString + 'Classification__c'}" variant="label-hidden"/>
+                                <label for="topicGoal">{!$Label.c.Goal}</label>
+                                <lightning:inputField id="topicGoal" fieldName="{!v.namespaceString + 'Goal__c'}" variant="label-hidden"/>
+                                <label for="topicDetails">{!$Label.c.Topic_Details}</label>
+                                <lightning:inputField id="topicDetails" fieldName="{!v.namespaceString + 'TopicDetails__c'}" variant="label-hidden"/>
+                                <lightning:inputField fieldName="{!v.namespaceString + 'Meeting__c'}" value="{!v.recordId}" class="slds-hide"/>
+
+                            </div>
+                            <footer class="slds-modal__footer">
+                                <button class="slds-button slds-button_neutral" onclick="{!c.closeCreateTopicModal}">
+                                    {!$Label.c.Cancel}
+                                </button>
+                                <button class="slds-button slds-button_neutral" type="submit" onclick="{!c.saveAndCreateNewTopic}">
+                                    {!$Label.c.Save_New}
+                                </button>
+                                <button class="slds-button slds-button_brand" type="submit" onclick="{!c.saveNewTopic}">
+                                    {!$Label.c.Save}
+                                </button>
+                            </footer>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open"></div>
+                </div>
+
+            </lightning:recordEditForm>
+        </aura:if>
+        
+        <!--        //////////////// category creation-->
+
+        <aura:if isTrue="{!v.CategoryCreation}">
+            <lightning:recordEditForm aura:id="newMeetingCategoryForm"
+                                      onsubmit="{!c.handleCategorySubmit}"
+                                      onsuccess="{!c.handleSuccess}"
+                                      onerror="{!c.getError}"
+                                      onload="{!c.focusNameField}"
+                                      objectApiName="{!v.namespaceString + 'Meeting_Category__c'}">
+
+                <div class="demo-only" style="height: 640px;">
+                    <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                             aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                        <div class="slds-modal__container">
+<!--                                prevent enter click-->
+                                <button class="slds-button slds-hidden" type="submit"/>
+                            <header class="slds-modal__header">
+                                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                                        title="Close" onclick="{!c.closeCreateTopicModal}">
+                                    X
+                                    <span class="slds-assistive-text">Close</span>
+                                </button>
+                                <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">
+                                    {!$Label.c.Create_New_Meeting_Category}
+                                </h2>
+                            </header>
+                            <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+
+                                <lightning:messages/>
+                                <label for="categoryName">{!$Label.c.Category_name}</label>
+                                <lightning:inputField id="categoryName" aura:id="categoryCreationInput" fieldName="Name" required="true" variant="label-hidden" />
+                                <lightning:inputField fieldName="{!v.namespaceString + 'Meeting__c'}" value="{!v.recordId}" class="slds-hide"/>
+                            </div>
+                            <footer class="slds-modal__footer">
+                                
+<!--                                <button class="slds-button slds-button_neutral slds-hidden" onclick="{!c.testButton}">test</button>-->
+                                <button class="slds-button slds-button_neutral" onclick="{!c.closeCreateTopicModal}">
+                                    {!$Label.c.Cancel}
+                                </button>
+                                <button class="slds-button slds-button_brand" type="submit">
+                                    {!$Label.c.Save}
+                                </button>
+                            </footer>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open"></div>
+                </div>
+
+            </lightning:recordEditForm>
+        </aura:if>
+
+        <!-- <aura:if isTrue="{!v.AgendaCreation}">
+            <c:TopicPreparationAgendaContent
+                    MeetingTopicList="{!v.MeetingTopicList}" Categories="{!v.Categories}"
+                    recordId="{!v.recordId}"/>
+        </aura:if> -->
+
+
+    </aura:if>
+
+
+    <!--     edit category-->
+    <aura:if isTrue="{!v.openEditModal}">
+        <lightning:recordEditForm aura:id="newMeetingCategoryEditForm"
+                                  onsubmit="{!c.handleCategoryEdit}"
+                                  onsuccess="{!c.handleSuccess}"
+                                  onerror="{!c.getError}"
+                                  objectApiName="{!v.namespaceString + 'Meeting_Category__c'}">
+                                  
+
+            <div class="demo-only" style="height: 640px;">
+                <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                         aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                    <div class="slds-modal__container">
+                        <header class="slds-modal__header">
+                            <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                                    title="Close" onclick="{!c.closeEditModal}">
+                                X
+                                <span class="slds-assistive-text">Close</span>
+                            </button>
+                            <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">
+                                {!$Label.c.Edit_Category}
+                            </h2>
+                        </header>
+                        <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+
+                            <lightning:messages/>
+                            <span onkeypress="{!c.keycheck}" class="slds-size--11-of-12">
+                            <lightning:inputField aura:id="NameInputField" fieldName="Name" value="{!v.CategoryToEdit.Name}"/>
+                            </span>
+                            <lightning:inputField aura:id="MeetingInputField" fieldName="{!v.namespaceString + 'Meeting__c'}" value="{!v.recordId}" class="slds-hide"/>
+
+                        </div>
+                        <footer class="slds-modal__footer">
+                            <button class="slds-button slds-button_neutral" onclick="{!c.closeEditModal}">
+                                {!$Label.c.Cancel}
+                            </button>
+                            <button class="slds-button slds-button_brand" type="submit"  >
+                                {!$Label.c.Update}
+                        </button>
+                        </footer>
+                    </div>
+                </section>
+                <div class="slds-backdrop slds-backdrop_open"></div>
+            </div>
+
+        </lightning:recordEditForm>
+    </aura:if>
+
+
+</aura:component>
