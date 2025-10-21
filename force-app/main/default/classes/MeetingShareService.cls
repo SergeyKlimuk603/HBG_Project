@@ -31,6 +31,7 @@ public without sharing class MeetingShareService {
 
         Map<Id, Set<Id>> participantMeetingIdsByUserId = new Map<Id, Set<Id>>();
         participantMeetingIdsByUserId = getParticipantMeetingIdsByUserId (meetingIdsByUserId);
+        System.debug('-----participantMeetingIdsByUserId: ' + participantMeetingIdsByUserId);
 
         for (Id userId : meetingIdsByUserId.keySet()) {
             Set<Id> meetingIds = meetingIdsByUserId.get(userId);
@@ -51,7 +52,6 @@ public without sharing class MeetingShareService {
         if (accountShareRecords == null || accountShareRecords.isEmpty()) return;
 
         Map<Id, Set<Id>> meetingIdsByUserId = getMeetingIdsByUserIdBasedOnAccountShares(accountShareRecords);
-        System.debug('TESTDEBIG_meetingIdsByUserId:'+meetingIdsByUserId);
         grantMeetingAccess(meetingIdsByUserId);
     }
 
@@ -71,7 +71,6 @@ public without sharing class MeetingShareService {
 
         meetingIdsByAccountIds = getMeetingIdsByAccountIds(userIdsByAccountId.keySet());
 
-        System.debug('TESTDEBIG_meetingIdsByAccountIds:'+meetingIdsByAccountIds);
         for (Id accountId : userIdsByAccountId.keySet()) {
             Set<Id> userIds = userIdsByAccountId.get(accountId);
 
@@ -87,7 +86,6 @@ public without sharing class MeetingShareService {
                 meetingIdsByUserId.get(userId).addAll(accountMeetings);
             }
         }
-
         return meetingIdsByUserId;
     }
 
@@ -101,20 +99,13 @@ public without sharing class MeetingShareService {
                 WHERE Company__c IN :accountIds
         ];
 
-
-        for (Meeting__c meeting : meetings) {
-            if (!meetingIdsByAccountIds.containsKey(meeting.Company__c)) {
-                meetingIdsByAccountIds.put(meeting.Company__c, new Set<Id>());
-            }
-            meetingIdsByAccountIds.get(meeting.Company__c).add(meeting.Id);
-        }
+        meetingIdsByAccountIds = CollectionUtils.groupByIds(meetings,Meeting__c.Company__c.toString(), Meeting__c.Id.toString());
 
         return meetingIdsByAccountIds;
     }
 
     public static void grantMeetingAccess(Map<Id, Set<Id>> meetingIdsByUserId) {
         if (meetingIdsByUserId == null || meetingIdsByUserId.isEmpty()) return;
-        System.debug('TESTDEBIG_meetingIdsByUserId:'+meetingIdsByUserId);
         List<Meeting__Share> shareRecordsToInsert = new List<Meeting__Share>();
 
         Map<Id, List<Meeting__Share>> existingMeetingShareRecordsByUserId = getExistingMeetingShareRecordsByUserId(
@@ -123,15 +114,13 @@ public without sharing class MeetingShareService {
                         'Manual', 'Owner'
                 }
         );
-        System.debug('TESTDEBIG_existingMeetingShareRecordsByUserId:'+existingMeetingShareRecordsByUserId);
+
         for (Id userId : meetingIdsByUserId.keySet()) {
             Set<Id> userMeetingsIdsToShare = meetingIdsByUserId.get(userId);
             Set<Id> alreadySharedMeetingIds = new Set<Id>();
             if (userMeetingsIdsToShare == null) continue;
-            System.debug('TESTDEBIG_userMeetingsIdsToShare_1:');
-            System.debug('TESTDEBIG_userId:'+userId);
+
             List<Meeting__Share> existingShareRecords = existingMeetingShareRecordsByUserId.get(userId);
-            System.debug('TESTDEBIG_existingShareRecords:'+existingShareRecords);
 
             if(existingShareRecords!=null){
                 for (Meeting__Share shareRecord : existingShareRecords) {
@@ -148,8 +137,25 @@ public without sharing class MeetingShareService {
                 shareRecordsToInsert.add(createMeetingShare(userId, meetingId));
             }
         }
-        System.debug('TESTDEBIG_insert shareRecordsToInsert;:'+existingMeetingShareRecordsByUserId);
+
         insert shareRecordsToInsert;
+    }
+    public static void grantMeetingShare(List<Attendee__c> participantList) {
+        if (participantList == null) return;
+
+        Map<Id, Set<Id>> meetingIdsByUserId = new Map<Id, Set<Id>>();
+
+        for (Attendee__c participant : participantList) {
+            Id userId = participant.User__c;
+
+            if (userId != null) {
+                if (!meetingIdsByUserId.containsKey(userId)) {
+                    meetingIdsByUserId.put(userId, new Set<Id>());
+                }
+                meetingIdsByUserId.get(userId).add(participant.Meeting__c);
+            }
+        }
+        grantMeetingAccess(meetingIdsByUserId);
     }
 
     public static void removeMeetingAccess(Map<Id, Set<Id>> meetingIdsByUserId) {
@@ -170,7 +176,6 @@ public without sharing class MeetingShareService {
         }
         delete allShareRecordIdsToDelete;
     }
-
 
     public static Map<Id, Set<Id>> getParticipantMeetingIdsByUserId(Map<Id, Set<Id>> meetingIdsByUserId) {
         Map<Id, Set<Id>> participantMeetingIdsByUserId = new Map<Id, Set<Id>>();
@@ -198,8 +203,57 @@ public without sharing class MeetingShareService {
             }
             participantMeetingIdsByUserId.get(userId).add(meetingId);
         }
-        return participantMeetingIdsByUserId;
 
+        return participantMeetingIdsByUserId;
+    }
+
+    public static void removeMeetingShare(List<Attendee__c> participants) {
+        if(participants == null || participants.isEmpty()) return;
+
+        Set<Id> allMeetingIds = new Set<Id>();
+        Map<Id, Set<Id>> userIdToMeetingIdsToProcess = new Map<Id, Set<Id>>();
+        Set<Id> participantUserIds = new Set<Id>();
+
+        userIdToMeetingIdsToProcess = CollectionUtils.groupByIds(participants, Attendee__c.User__c.toString(), Attendee__c.Meeting__c.toString());
+        participantUserIds = userIdToMeetingIdsToProcess.keySet();
+        allMeetingIds = CollectionUtils.mergeIdSets(userIdToMeetingIdsToProcess.values());
+
+        List<Meeting__c> meetings = [SELECT Id, Company__c FROM Meeting__c WHERE Id IN :allMeetingIds];
+        Map<Id, Id> meetingIdToAccountId = CollectionUtils.mapByIds(meetings, Meeting__c.Id.toString(), Meeting__c.Company__c.toString());
+        List<String> sharingRowCauses = new List<String>{
+                'Manual'
+        };
+
+        List<AccountShare> accountShares = [
+                SELECT Id, AccountId, UserOrGroupId, RowCause
+                FROM AccountShare
+                WHERE AccountId IN :meetingIdToAccountId.values()
+                AND UserOrGroupId IN :participantUserIds
+                AND RowCause IN :sharingRowCauses
+        ];
+
+        Map<Id, Set<Id>> sharedAccountIdToUserIds = CollectionUtils.groupByIds(accountShares, AccountShare.AccountId.toString(), AccountShare.UserOrGroupId.toString());
+        Map<Id, Set<Id>> userIdToMeetingIdsToRemoveAccess = new Map<Id, Set<Id>>();
+
+        for (Id userIdToProcess : userIdToMeetingIdsToProcess.keySet()) {
+            if (userIdToMeetingIdsToRemoveAccess.get(userIdToProcess) == null) {
+                userIdToMeetingIdsToRemoveAccess.put(userIdToProcess, new Set<Id>());
+            }
+
+            Set<Id> meetingsToProcessIds = userIdToMeetingIdsToProcess.get(userIdToProcess);
+
+            for (Id meetingIdToProcess : meetingsToProcessIds) {
+                Id accountId = meetingIdToAccountId.get(meetingIdToProcess);
+                Set<Id> userIds = sharedAccountIdToUserIds.get(accountId);
+
+                if (userIds != null && !userIds.contains(userIdToProcess)) {
+                    continue;
+                }
+                userIdToMeetingIdsToRemoveAccess.get(userIdToProcess).add(meetingIdToProcess);
+            }
+        }
+        Map<Id, Set<Id>> filteredMeetingIdsByUserId = removeMeetingIdsWhereUserParticipant(userIdToMeetingIdsToRemoveAccess);
+        removeMeetingAccess(filteredMeetingIdsByUserId);
     }
 
     public static Map<Id, List<Meeting__Share>> getExistingMeetingShareRecordsByUserId(
