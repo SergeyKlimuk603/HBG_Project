@@ -99,20 +99,8 @@
             var state = response.getState();
             var result = response.getReturnValue();
             component.set("v.Categories", result);
-
-            for (let i = 0; i < result.length; i++) {
-                result[i].Order__c = i
-            }
-            console.log(result)
-
-            let order = component.get('c.setCategoryOrder')
-            order.setParams({categories: result})
-            $A.enqueueAction(order);
-
         });
         $A.enqueueAction(action);
-
-
     },
 
     getTopicCategoryWithTopics: function (component, event, helper) {
@@ -342,7 +330,32 @@
         }else {
             component.set('v.displayAlert', false);
         }
+    },
 
+
+    reorderCategoriesLocal: function (component, sourceId, targetId) {
+
+        let categories = JSON.parse(JSON.stringify(component.get('v.Categories') || []));
+        if (!categories.length) return;
+
+        const fromIdx = categories.findIndex(c => c.Id === sourceId);
+        const toIdx   = categories.findIndex(c => c.Id === targetId);
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+        const [moved] = categories.splice(fromIdx, 1);
+        categories.splice(toIdx, 0, moved);
+
+        component.set('v.Categories', categories);
+    },
+
+    reindexCategoryOrderLocal: function (component) {
+
+        let categories = JSON.parse(JSON.stringify(component.get('v.Categories') || []));
+        console.log('BEFORE REINDEX:'+JSON.stringify(component.get('v.Categories')));
+        categories.forEach((c, idx) => { c.Order__c = idx; });
+        component.set('v.Categories', categories);
+        console.log('after REINDEX:'+JSON.stringify(component.get('v.Categories')));
     }
+
 
 })

@@ -80,8 +80,12 @@
 
     saveMeetingTopics: function (component, event, helper) {
         var MeetingTopicList = component.get("v.MeetingTopicList");
-        var action = component.get("c.saveTopicList");
-        action.setParams({meetingTopicList: MeetingTopicList});
+        let categories = component.get("v.Categories");
+        const action = component.get('c.saveTopicsAndCategories');
+        helper.reindexCategoryOrderLocal(component);
+
+        action.setParams({meetingTopicList: MeetingTopicList, categories:categories});
+
         action.setCallback(this, function (response) {
             let state = response.getState();
             if (state === "SUCCESS") {
@@ -89,9 +93,11 @@
                 helper.showToastMessage(component, 'success', 'Success', successLabel);
                 helper.loadMeetingTopics(component);
                 $A.get("e.c:AddNewRowEvent").fire();
-
             } else {
-                let errorLabel = $A.get("$Label.c.Topic_Preparation_Error_Message");
+                const firstError = errors.length > 0 ? errors[0] : null;
+                const errorLabel = (firstError && firstError.message)
+                    ? firstError.message
+                    : $A.get("$Label.c.Topic_Preparation_Error_Message");
                 helper.showToastMessage(component, 'error', 'Error', errorLabel);
             }
         });
@@ -243,7 +249,6 @@
     },
 
     handleCategoryEdit: function (component, event, helper) {
-        console.log('test');
         event.preventDefault();
         helper.updateCategory(component, event, helper);
         console.log(event);
@@ -298,14 +303,6 @@
         helper.checkIsTopicsAvailableHelper(component, event, helper);
     },
 
-    onCategoryDragStart: function (component, event, helper) {
-        // console.log('onCategoryDragStart fired');
-        // console.log('categoryID ->> ', event.currentTarget.dataset.categoryId);
-        // event.dataTransfer.dropEffect = "move";
-        // let item = component.get('v.MeetingTopicInstance');
-        // event.dataTransfer.setData('text', JSON.stringify(item));
-    },
-
     handleClickInvite: function (component, event, helper) {
         component.set("v.clickedInvite", true);
     },
@@ -320,5 +317,30 @@
            // component.find('newMeetingCategoryEditForm').submit();
             
         }
+    },
+
+    onCategoryDragStart: function (component, event, helper) {
+        const sourceCategoryId = event.currentTarget.dataset.categoryId;
+        event.dataTransfer.dropEffect = 'move';
+        event.dataTransfer.setData('text/category-id', sourceCategoryId);
+        console.log('[Category DnD] dragstart ->', sourceCategoryId);
+    },
+
+    onCategoryDragOver: function (component, event, helper) {
+       // event.preventDefault();
+    },
+
+    onCategoryDrop: function (component, event, helper) {
+       /* event.preventDefault();
+        event.stopPropagation();
+        const sourceCategoryId = event.dataTransfer.getData('text/category-id');
+        const targetCategoryId = event.currentTarget.dataset.categoryId;
+
+        if (!sourceCategoryId || !targetCategoryId || sourceCategoryId === targetCategoryId) {
+            return;
+        }
+
+        helper.reorderCategoriesLocal(component, sourceCategoryId, targetCategoryId);
+        helper.reindexCategoryOrderLocal(component);*/
     }
 });

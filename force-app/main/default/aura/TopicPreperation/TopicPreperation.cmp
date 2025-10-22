@@ -188,8 +188,8 @@
                     <aura:iteration items="{! v.Categories }" var="category">
 
                         <!--                        name of categories and icons-->
-                        <div class="slds-m-bottom_x-small slds-size_12-of-12 " ondrop="{!c.onDrop}"
-                             ondragover="{!c.allowDrop}" draggable="true" ondragstart="{!c.onCategoryDragStart}"
+                        <div class="slds-m-bottom_x-small slds-size_12-of-12 " ondrop="{!c.onCategoryDrop}"
+                             ondragover="{!c.onCategoryDragOver}" draggable="true" ondragstart="{!c.onCategoryDragStart}"
                              data-category-id="{!category.Id}">
 
                             <div class="category-wrapper ">
